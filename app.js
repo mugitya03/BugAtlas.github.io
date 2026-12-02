@@ -39,28 +39,28 @@ function table(S, keys, withRounds){
       <td class="num">${usd(CO[k].syn)}</td><td class="num">${usd(CO[k].det)}</td><td class="num"><b>${usd(CO[k].total)}</b></td><td class="num">${t.TP ? usd(CO[k].total / t.TP) : D}</td></tr>`; }).join("");
   const cell = (c, k, g = " g") => {
     const d = c[k], x = (c.cost || {})[k];
-    const cost = `<td class="num">${x ? usd(x.total) : D}</td>`;
+    const cost = `<td class="num">${x ? usd(x.syn) : D}</td><td class="num">${x ? usd(x.det) : D}</td>`;
     if (k === "knighter" && !d.checker) return `<td class="${g}" colspan="3"><span class="chip">no valid checker</span></td>${cost}`;
     if (k === "bugscope" && !d.ok) return `<td class="${g}" colspan="3"><span class="chip">no example</span></td>${cost}`;
     if (!d.reports) return `<td class="num${g}">0</td><td class="num">${D}</td><td class="num">${D}</td>${cost}`;
     return `<td class="num${g}">${d.reports}</td><td class="num"><span class="tp">${tpOf(d)}</span> / <span class="fp">${d.FP}</span></td><td class="num">${pcs(tpOf(d), d.FP)}</td>${cost}`;
   };
-  const rows = cs.map(c => `<tr class="click${c.excluded ? " zero" : ""}" onclick="location.href='${caseLink(c.n)}'">
-    <td class="num">${c.n}</td><td>${esc(c.category)}</td><td class="title">${esc(c.subject)}${c.excluded ? ` <span class="chip">excluded</span>` : ""}</td><td><code>${esc(c.scan_dir)}/</code></td>
+  const rows = cs.map(c => `<tr class="click" onclick="location.href='${caseLink(c.n)}'" title="${esc(c.subject)}">
+    <td class="num">${c.n}</td><td>${esc(c.category)}</td><td><code>${esc(c.scan_dir)}/</code></td>
     ${keys.map(k => k === "bugatlas" && withRounds ? `<td class="num g">${c.rounds ?? D}</td>` + cell(c, k, "") : cell(c, k)).join("")}</tr>`).join("");
   const foot = keys.map(k => { const t = tot[k];
     return (k === "bugatlas" && withRounds ? `<th class="g"></th>` : "") +
-      `<th class="num${k === "bugatlas" && withRounds ? "" : " g"}">${t.reports}</th><th class="num"><span class="tp">${t.TP}</span> / <span class="fp">${t.FP}</span></th><th class="num">${pcs(t.TP, t.FP)}</th><th class="num">${usd(CO[k].total)}</th>`; }).join("");
+      `<th class="num${k === "bugatlas" && withRounds ? "" : " g"}">${t.reports}</th><th class="num"><span class="tp">${t.TP}</span> / <span class="fp">${t.FP}</span></th><th class="num">${pcs(t.TP, t.FP)}</th><th class="num">${usd(CO[k].syn)}</th><th class="num">${usd(CO[k].det)}</th>`; }).join("");
   return `<div class="mcards">${cards}</div>
   <h3>Summary</h3>
   <div class="tblwrap"><table><thead><tr><th>Method</th><th>Reports</th><th>TP</th><th>FP</th><th>Precision</th><th>Synthesis cost</th><th>Detection cost</th><th>Total cost</th><th>Cost per TP</th></tr></thead><tbody>${sum}</tbody></table></div>
   <h3>Per case</h3>
   <div class="tblwrap"><table><thead>
-  <tr class="grp"><th rowspan="2">#</th><th rowspan="2">Category</th><th rowspan="2">Existing patch</th><th rowspan="2">Scan scope</th>
-    ${keys.map(k => `<th class="m g" style="--c:${METHODS[k].c}" colspan="${k === "bugatlas" && withRounds ? 5 : 4}">${esc(METHODS[k].name)}</th>`).join("")}</tr>
-  <tr>${keys.map(k => (k === "bugatlas" && withRounds ? `<th class="g">Refine rounds</th><th>Reports</th>` : `<th class="g">Reports</th>`) + `<th>TP / FP</th><th>Precision</th><th>Cost</th>`).join("")}</tr></thead>
+  <tr class="grp"><th rowspan="2">#</th><th rowspan="2">Category</th><th rowspan="2">Scan scope</th>
+    ${keys.map(k => `<th class="m g" style="--c:${METHODS[k].c}" colspan="${k === "bugatlas" && withRounds ? 6 : 5}">${esc(METHODS[k].name)}</th>`).join("")}</tr>
+  <tr>${keys.map(k => (k === "bugatlas" && withRounds ? `<th class="g">Refine rounds</th><th>Reports</th>` : `<th class="g">Reports</th>`) + `<th>TP / FP</th><th>Precision</th><th>Synthesis cost</th><th>Detection cost</th>`).join("")}</tr></thead>
   <tbody>${rows}</tbody>
-  <tfoot><tr><th colspan="4">Total</th>${foot}</tr></tfoot></table></div>`;
+  <tfoot><tr><th colspan="3">Total</th>${foot}</tr></tfoot></table></div>`;
 }
 
 /* ---------- case pages ---------- */
@@ -126,7 +126,7 @@ async function caseView(n){
   }
   const ntp = REP.reduce((a, k) => a + (d.reports[k] || []).length, 0);
   $("#main").innerHTML = `<h2>${c.n}. ${esc(d.subject)}</h2>
-    <div class="meta">${esc(d.category)} · existing patch <a href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=${d.fix}" target="_blank" rel="noopener">${d.fix.slice(0, 12)}</a> · scan scope <code>${esc(d.scan_dir)}/</code>${d.excluded ? ` · <span class="chip">excluded</span>` : ""}</div>
+    <div class="meta">${esc(d.category)} · existing patch <a href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=${d.fix}" target="_blank" rel="noopener">${d.fix.slice(0, 12)}</a> · scan scope <code>${esc(d.scan_dir)}/</code></div>
     <div class="tabs">${[["patch", "Existing patch"], ["spec", "Specifications"], ["rep", `True-positive reports (${ntp})`]].map(([k, l]) =>
       `<button class="${state.tab === k ? "on" : ""}" onclick="state.tab='${k}';caseView(${c.n})">${l}</button>`).join("")}</div>${body}`;
 }
