@@ -16,7 +16,8 @@ const pcs = (tp, fp) => { const v = prec(tp, fp); return v == null ? D : `<span 
 const tpOf = d => d.TP1 + d.TP2;
 const caseLink = n => `cases.html#${n}`;
 
-$("header nav").innerHTML = [["main", "index.html", "Comparison"], ["ablation", "ablation.html", "Ablation"], ["cases", "cases.html", "Bug Reports"]]
+$("header h1").innerHTML = `<a href="index.html">BugAtlas</a>`;
+$("header nav").innerHTML = [["home", "index.html", "Home"], ["main", "comparison.html", "Comparison"], ["ablation", "ablation.html", "Ablation"], ["cases", "cases.html", "Bug Reports"]]
   .map(([k, href, l]) => `<a href="${href}" class="${PAGE === k ? "on" : ""}">${l}</a>`).join("");
 
 function table(S, keys, withRounds){
@@ -156,9 +157,29 @@ function filt(q){ q = q.toLowerCase();
   document.querySelectorAll(".side a").forEach(a => a.style.display = a.dataset.s.includes(q) ? "" : "none");
   document.querySelectorAll(".side .grp").forEach(g => g.style.display = [...g.querySelectorAll("a")].some(a => a.style.display !== "none") ? "" : "none"); }
 
+async function home(S){
+  const K = ["bugatlas", "knighter", "bugscope", "llm"], t = {};
+  for (const k of K){ t[k] = {TP: 0, FP: 0}; for (const c of S.cases){ t[k].TP += tpOf(c[k]); t[k].FP += c[k].FP; } }
+  const b = t.bugatlas, p = prec(b.TP, b.FP);
+  const best = Math.max(...K.slice(1).map(k => t[k].TP));
+  $("#stats").innerHTML = [[b.TP, "true bugs found"], [p.toFixed(1) + "%", "precision"], [(b.TP / best).toFixed(1) + "×", "more true bugs than the best baseline"],
+    [usd(S.costs.bugatlas.total / b.TP), "cost per true bug"]].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
+  const maxTP = Math.max(...K.map(k => t[k].TP));
+  $("#chart").innerHTML = `<div class="hc-head"><span></span><span>True positives</span><span>Precision</span></div>` + K.map(k => { const m = METHODS[k], v = prec(t[k].TP, t[k].FP);
+    return `<div class="hc-row" style="--c:${m.c}"><span class="hc-name">${esc(m.name)}</span>
+      <span class="hc-bar"><i style="width:${100 * t[k].TP / maxTP}%"></i><b>${t[k].TP}</b></span>
+      <span class="hc-bar"><i style="width:${v}%"></i><b>${v.toFixed(1)}%</b></span></div>`; }).join("");
+  const d = await (await fetch("data/cases/05.json")).json(), s = d.specs.bugatlas;
+  $("#spec").innerHTML = `<div class="hs-top"><code>${esc(s.name)}</code><span class="meta">inferred from <a href="cases.html#5">case 5</a>: ${esc(d.subject)}</span></div>
+    <p>${esc(s.description)}</p>
+    <div class="hs-cols"><div><b>Syntactic triggers</b>${s.syntactic_specification.slice(0, 3).map(x => `<code class="re">${esc(x.length > 160 ? x.slice(0, 160) + " …" : x)}</code>`).join("")}${s.syntactic_specification.length > 3 ? `<span class="meta">+ ${s.syntactic_specification.length - 3} more</span>` : ""}</div>
+    <div><b>Semantic constraints</b><ol>${s.semantic_specification.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div></div>`;
+}
+
 (async () => {
   const S = await (await fetch("data/summary.json")).json();
   CASES = S.cases;
+  if (PAGE === "home") return home(S);
   if (PAGE === "main") $("#main").innerHTML = `<h2>BugAtlas vs. baselines on Linux drivers</h2>` + table(S, ["bugatlas", "knighter", "bugscope", "llm"], true);
   else if (PAGE === "ablation") $("#main").innerHTML = `<h2>Ablation</h2>` + table(S, ["bugatlas", "noinit", "norefine"], false);
   else {

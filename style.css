@@ -129,3 +129,51 @@ details.rep .why{margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit
 details.rep[open] .why{display:none}
 .rep .body{padding:4px 16px 14px 52px}
 .txt{line-height:1.6}
+
+/* ---------- home page ---------- */
+header h1 a{color:inherit;text-decoration:none}
+.h-hero{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 9%,var(--panel)),var(--bg));border-bottom:1px solid var(--line);padding:56px 24px 40px;text-align:center}
+.h-wrap{max-width:980px;margin:0 auto}
+.h-title{font-size:56px;letter-spacing:-.02em;margin:0;font-weight:800;
+  background:linear-gradient(90deg,#2563eb,#0e7490 55%,#15803d);-webkit-background-clip:text;background-clip:text;color:transparent}
+.h-sub{font-size:22px;margin:6px 0 4px;font-weight:500}
+.h-anon{color:var(--mute);margin:0 0 22px;font-size:14px}
+.h-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-block;padding:9px 20px;border-radius:999px;background:#1f2328;color:#fff;text-decoration:none;font-weight:600;font-size:14px}
+.btn:hover{background:var(--acc)}
+@media (prefers-color-scheme:dark){.btn{background:#e6edf3;color:#0d1117}}
+.h-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:34px}
+.h-stats div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.h-stats b{display:block;font-size:30px;font-variant-numeric:tabular-nums;color:var(--acc)}
+.h-stats span{font-size:13px;color:var(--mute)}
+.h-main{max-width:980px;margin:0 auto;padding:10px 24px 40px}
+.h-main section{margin-top:44px}
+.h-main h2{font-size:26px;margin:0 0 14px;text-align:center}
+.h-main p{font-size:15.5px;line-height:1.7;text-align:justify}
+.h-feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.h-feat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;border-top:3px solid var(--acc)}
+.h-feat b{display:block;margin-bottom:4px}.h-feat span{font-size:14px;color:var(--mute);line-height:1.6}
+.h-fig{margin:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.h-fig img{width:100%;display:block}
+.h-fig figcaption{text-align:center;color:#6b7280;font-size:13.5px;margin-top:10px}
+.h-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:16px}
+.h-step{display:flex;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;border-left:4px solid var(--c)}
+.h-step h3{margin:0 0 6px;font-size:15.5px}.h-step p{margin:0;font-size:14.5px}
+.h-n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.h-spec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.h-spec .hs-top{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.h-spec p{font-size:14.5px;margin:10px 0}
+.hs-cols{display:grid;grid-template-columns:1fr 1.4fr;gap:18px}
+@media (max-width:760px){.hs-cols{grid-template-columns:1fr}.h-title{font-size:42px}}
+.hs-cols b{display:block;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.hs-cols li{font-size:14px;line-height:1.55}
+.h-chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.hc-head,.hc-row{display:grid;grid-template-columns:130px 1fr 1fr;gap:16px;align-items:center}
+.hc-head{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.hc-row{padding:7px 0;border-top:1px solid var(--line)}
+.hc-name{font-weight:600}
+.hc-bar{position:relative;height:24px;background:var(--bg);border-radius:6px;overflow:hidden}
+.hc-bar i{position:absolute;inset:0 auto 0 0;background:var(--c);opacity:.85;border-radius:6px;min-width:3px}
+.hc-bar b{position:absolute;left:8px;top:2px;font-size:13px;color:var(--fg);mix-blend-mode:normal;text-shadow:0 0 3px var(--panel)}
+.h-more{text-align:center !important;margin-top:14px}
+.h-foot{text-align:center;color:var(--mute);font-size:13px;padding:30px 0 40px;border-top:1px solid var(--line);margin-top:30px}
