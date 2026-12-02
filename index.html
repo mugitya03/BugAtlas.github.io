@@ -47,27 +47,6 @@
     <h2>Workflow</h2>
     <figure class="h-fig"><img src="img/workflow.png" alt="The workflow of BugAtlas: contrastive specification initialization followed by iterative specification refinement">
       <figcaption>The workflow of BugAtlas.</figcaption></figure>
-    <div class="h-steps">
-      <div class="h-step" style="--c:#0e7490"><div class="h-n">1</div><div>
-        <h3>Contrastive Specification Initialization</h3>
-        <p>BugAtlas elicits two analysis trajectories on the seed bug: one produced without the bug report and one with
-        access to it. The divergence between them shows which project-specific facts matter, and BugAtlas constructs the
-        initial specification from it.</p></div></div>
-      <div class="h-step" style="--c:#15803d"><div class="h-n">2</div><div>
-        <h3>Iterative Specification Refinement</h3>
-        <p>The specification is run on sampled files of the codebase. An LLM-based validator inspects the resulting bug
-        reports; false positives drive a refinement of the specification. A regression check accepts a refinement only if
-        the seed bug is still detected. The loop ends when the dry run is clean or after a fixed number of rounds.</p></div></div>
-    </div>
-  </section>
-
-  <section>
-    <h2>Specification format</h2>
-    <p>A calibrated specification pairs a disjunction of syntactic triggers <i>r</i><sub>1</sub> ∨ … ∨ <i>r</i><sub>k</sub>
-    (regular expressions that select candidate code) with a conjunction of semantic constraints
-    <i>φ</i><sub>1</sub> ∧ … ∧ <i>φ</i><sub>m</sub> (conditions that must all hold for a candidate to be reported).
-    Below is a specification inferred from one of the Linux seed patches.</p>
-    <div class="h-spec" id="spec"></div>
   </section>
 
   <section>

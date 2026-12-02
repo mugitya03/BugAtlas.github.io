@@ -169,11 +169,6 @@ async function home(S){
     return `<div class="hc-row" style="--c:${m.c}"><span class="hc-name">${esc(m.name)}</span>
       <span class="hc-bar"><i style="width:${100 * t[k].TP / maxTP}%"></i><b>${t[k].TP}</b></span>
       <span class="hc-bar"><i style="width:${v}%"></i><b>${v.toFixed(1)}%</b></span></div>`; }).join("");
-  const d = await (await fetch("data/cases/05.json")).json(), s = d.specs.bugatlas;
-  $("#spec").innerHTML = `<div class="hs-top"><code>${esc(s.name)}</code><span class="meta">inferred from <a href="cases.html#5">case 5</a>: ${esc(d.subject)}</span></div>
-    <p>${esc(s.description)}</p>
-    <div class="hs-cols"><div><b>Syntactic triggers</b>${s.syntactic_specification.slice(0, 3).map(x => `<code class="re">${esc(x.length > 160 ? x.slice(0, 160) + " …" : x)}</code>`).join("")}${s.syntactic_specification.length > 3 ? `<span class="meta">+ ${s.syntactic_specification.length - 3} more</span>` : ""}</div>
-    <div><b>Semantic constraints</b><ol>${s.semantic_specification.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div></div>`;
 }
 
 (async () => {
