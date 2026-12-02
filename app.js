@@ -31,12 +31,11 @@ function table(S, keys, withRounds){
     return `<div class="mcard" style="--c:${m.c}"><h4>${esc(m.name)}</h4>
       <div class="big">${v == null ? "–" : v.toFixed(1) + "%"}</div><div class="bar"><i style="width:${v || 0}%"></i></div>
       <div class="row"><span>TP / FP</span><b><span class="tp">${t.TP}</span> / <span class="fp">${t.FP}</span></b></div>
-      <div class="row"><span>Cases with TP</span><b>${t.withTP} / ${cs.length}</b></div>
       <div class="row"><span>Cost</span><b>${usd(CO[k].total)}</b></div>
       <div class="row"><span>Cost per TP</span><b>${t.TP ? usd(CO[k].total / t.TP) : D}</b></div></div>`; }).join("");
   const sum = keys.map(k => { const t = tot[k], m = METHODS[k];
     return `<tr><td><span class="dot" style="color:${m.c}">●</span> ${esc(m.name)}</td><td class="num">${t.reports}</td><td class="num"><span class="tp">${t.TP}</span></td>
-      <td class="num"><span class="fp">${t.FP}</span></td><td class="num">${pcs(t.TP, t.FP)}</td><td class="num">${t.withTP}</td>
+      <td class="num"><span class="fp">${t.FP}</span></td><td class="num">${pcs(t.TP, t.FP)}</td>
       <td class="num">${usd(CO[k].syn)}</td><td class="num">${usd(CO[k].det)}</td><td class="num"><b>${usd(CO[k].total)}</b></td><td class="num">${t.TP ? usd(CO[k].total / t.TP) : D}</td></tr>`; }).join("");
   const cell = (c, k, g = " g") => {
     const d = c[k], x = (c.cost || {})[k];
@@ -54,7 +53,7 @@ function table(S, keys, withRounds){
       `<th class="num${k === "bugatlas" && withRounds ? "" : " g"}">${t.reports}</th><th class="num"><span class="tp">${t.TP}</span> / <span class="fp">${t.FP}</span></th><th class="num">${pcs(t.TP, t.FP)}</th><th class="num">${usd(CO[k].total)}</th>`; }).join("");
   return `<div class="mcards">${cards}</div>
   <h3>Summary</h3>
-  <div class="tblwrap"><table><thead><tr><th>Method</th><th>Reports</th><th>TP</th><th>FP</th><th>Precision</th><th>Cases with TP</th><th>Synthesis cost</th><th>Detection cost</th><th>Total cost</th><th>Cost per TP</th></tr></thead><tbody>${sum}</tbody></table></div>
+  <div class="tblwrap"><table><thead><tr><th>Method</th><th>Reports</th><th>TP</th><th>FP</th><th>Precision</th><th>Synthesis cost</th><th>Detection cost</th><th>Total cost</th><th>Cost per TP</th></tr></thead><tbody>${sum}</tbody></table></div>
   <h3>Per case</h3>
   <div class="tblwrap"><table><thead>
   <tr class="grp"><th rowspan="2">#</th><th rowspan="2">Category</th><th rowspan="2">Existing patch</th><th rowspan="2">Scan scope</th>
