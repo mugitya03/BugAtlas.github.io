@@ -96,12 +96,18 @@ function srcHtml(c){
   return `<div class="field"><b>Code</b><pre class="src">${c.text.map((l, k) => { const n = c.start + k;
     return `<span class="${n == c.line ? "hl" : ""}"><i>${n}</i>${esc(l) || " "}</span>`; }).join("")}</pre></div>`;
 }
-function repHtml(r, k){
+const CAT_C = {"Resource Management": "#2563eb", "Memory Safety": "#dc2626", "Error Handling": "#d97706",
+  "Concurrency": "#7c3aed", "Configuration": "#0891b2", "Wrong Logic": "#059669"};
+const splitSubj = s => { const i = s.lastIndexOf(": "); return i < 0 ? ["", s] : [s.slice(0, i), s.slice(i + 2)]; };
+const catChip = c => `<span class="cat" style="--c:${CAT_C[c] || "#6b7280"}">${esc(c)}</span>`;
+function repHtml(r, k, i){
   const checks = (r.checks || []).map(c => `<div class="chk"><span class="mk ${c.holds ? "ok" : "no"}">${c.holds ? "✓" : "✗"}</span><div><b>Condition ${esc(c.condition)}</b> ${esc(c.evidence)}</div></div>`).join("");
-  const head = r.bug_type ? `<span class="meta">${esc(r.bug_type)}${r.function ? " · " + esc(r.function) : ""}</span>` : "";
   const path = (r.path || []).length ? `<div class="field"><b>Path</b><ol>${r.path.map(p => `<li>${esc(typeof p === "string" ? p : JSON.stringify(p))}</li>`).join("")}</ol></div>` : "";
-  return `<details class="rep"><summary><span class="loc">${esc(r.file)}:${esc(r.line ?? "?")}</span>${head}
-      <span class="why">${esc((r.comment || "").split("\n")[0].slice(0, 220))}</span></summary>
+  const first = (r.comment || "").replace(/^Call tree: \n\S+\n/, "").split("\n").find(x => x.trim()) || "";
+  return `<details class="rep" style="--c:${METHODS[k].c}"><summary>
+      <span class="idx">${i + 1}</span>
+      <div class="sum"><div><span class="loc">${esc(r.file)}:${esc(r.line ?? "?")}</span>${r.function ? `<span class="fn">${esc(r.function)}()</span>` : ""}${r.bug_type ? `<span class="chip">${esc(r.bug_type)}</span>` : ""}</div>
+      <div class="why">${esc(first)}</div></div></summary>
     <div class="body">
       <div class="field"><b>Report</b><div class="txt">${esc(r.comment)}</div></div>
       ${path}${srcHtml(r.code)}
@@ -110,33 +116,45 @@ function repHtml(r, k){
 }
 
 let CASES = null, CUR = null, state = {tab: "patch", spec: "bugatlas", rep: "bugatlas"};
+const SPEC = ["bugatlas", "noinit", "norefine", "llm"], REP = ["bugatlas", "knighter", "bugscope", "llm", "noinit", "norefine"];
 async function caseView(n){
-  const c = CASES.find(x => x.n === n) || CASES[0];
+  const i = Math.max(0, CASES.findIndex(x => x.n === n)), c = CASES[i];
   document.querySelectorAll(".side a").forEach(a => a.classList.toggle("on", +a.dataset.n === c.n));
   if (!CUR || CUR.n !== c.n) CUR = await (await fetch(`data/cases/${String(c.n).padStart(2, "0")}.json`)).json();
   const d = CUR;
-  const SPEC = ["bugatlas", "noinit", "norefine", "llm"], REP = ["bugatlas", "knighter", "bugscope", "llm", "noinit", "norefine"];
+  const seg = (list, cur, key, label) => `<div class="seg">${list.map(k => `<button class="${cur === k ? "on" : ""}" style="--c:${METHODS[k].c}" onclick="state.${key}='${k}';caseView(${c.n})"><i></i>${esc(METHODS[k].name)}${label ? label(k) : ""}</button>`).join("")}</div>`;
   let body = "";
   if (state.tab === "patch") body = diffHtml(d.patch);
-  else if (state.tab === "spec") body = `<div class="tabs sub">${SPEC.map(k => `<button class="${state.spec === k ? "on" : ""}" onclick="state.spec='${k}';caseView(${c.n})">${esc(METHODS[k].name)}</button>`).join("")}</div>${specHtml(d.specs[state.spec])}`;
+  else if (state.tab === "spec") body = seg(SPEC, state.spec, "spec") + specHtml(d.specs[state.spec]);
   else {
     const rs = d.reports[state.rep] || [];
-    body = `<div class="tabs sub">${REP.map(k => `<button class="${state.rep === k ? "on" : ""}" onclick="state.rep='${k}';caseView(${c.n})">${esc(METHODS[k].name)} (${(d.reports[k] || []).length})</button>`).join("")}</div>
-      ${rs.length ? rs.map(r => repHtml(r, state.rep)).join("") : `<div class="card empty">No true-positive report.</div>`}`;
+    body = seg(REP, state.rep, "rep", k => { const m = (d.reports[k] || []).length; return `<span class="cnt${m ? "" : " zero"}">${m}</span>`; }) +
+      (rs.length ? rs.map((r, j) => repHtml(r, state.rep, j)).join("") : `<div class="card empty">No true-positive report from ${esc(METHODS[state.rep].name)} for this case.</div>`);
   }
   const ntp = REP.reduce((a, k) => a + (d.reports[k] || []).length, 0);
-  $("#main").innerHTML = `<h2>${c.n}. ${esc(d.subject)}</h2>
-    <div class="meta">${esc(d.category)} · existing patch <a href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=${d.fix}" target="_blank" rel="noopener">${d.fix.slice(0, 12)}</a> · scan scope <code>${esc(d.scan_dir)}/</code></div>
-    <div class="tabs">${[["patch", "Existing patch"], ["spec", "Specifications"], ["rep", `True-positive reports (${ntp})`]].map(([k, l]) =>
-      `<button class="${state.tab === k ? "on" : ""}" onclick="state.tab='${k}';caseView(${c.n})">${l}</button>`).join("")}</div>${body}`;
+  const [pre, ttl] = splitSubj(d.subject), prev = CASES[i - 1], next = CASES[i + 1];
+  $("#main").innerHTML = `<div class="hero">
+      <div class="pn">${prev ? `<a href="#${prev.n}" title="${esc(prev.subject)}">← ${prev.n}</a>` : "<span></span>"}${next ? `<a href="#${next.n}" title="${esc(next.subject)}">${next.n} →</a>` : ""}</div>
+      <div class="kicker">Case ${c.n}${pre ? ` · <code>${esc(pre)}</code>` : ""}</div>
+      <h2>${esc(ttl)}</h2>
+      <div class="chips">${catChip(d.category)}
+        <span class="chip">patch <a href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=${d.fix}" target="_blank" rel="noopener">${d.fix.slice(0, 12)}</a></span>
+        <span class="chip">scope <code>${esc(d.scan_dir)}/</code></span></div></div>
+    <div class="tabs">${[["patch", "Existing patch", ""], ["spec", "Specifications", ""], ["rep", "True-positive reports", ntp]].map(([k, l, m]) =>
+      `<button class="${state.tab === k ? "on" : ""}" onclick="state.tab='${k}';caseView(${c.n})">${l}${m !== "" ? ` <span class="cnt${m ? "" : " zero"}">${m}</span>` : ""}</button>`).join("")}</div>${body}`;
 }
 function side(){
-  $("#side").innerHTML = `<input placeholder="Filter cases" oninput="filt(this.value)">` + CASES.map(c => {
-    const t = k => tpOf(c[k]);
-    return `<a href="#${c.n}" data-n="${c.n}" data-s="${esc((c.n + " " + c.subject + " " + c.category).toLowerCase())}">${c.n}. ${esc(c.subject)}
-      <small>${esc(c.category)} · BugAtlas TP ${t("bugatlas")}</small></a>`; }).join("");
+  const groups = Object.keys(CAT_C).map(cat => [cat, CASES.filter(c => c.category === cat)]);
+  $("#side").innerHTML = `<input placeholder="Search cases…" oninput="filt(this.value)">` + groups.map(([cat, cs]) =>
+    `<div class="grp" style="--c:${CAT_C[cat]}"><div class="gh"><i></i>${esc(cat)}<span>${cs.length}</span></div>` + cs.map(c => {
+      const [pre, ttl] = splitSubj(c.subject), tp = REP.reduce((a, k) => a + tpOf(c[k]), 0);
+      return `<a href="#${c.n}" data-n="${c.n}" data-s="${esc((c.n + " " + c.subject + " " + c.category).toLowerCase())}">
+        <span class="no">${c.n}</span><span class="tx"><span class="t">${esc(ttl)}</span><span class="p">${esc(pre)}</span></span>
+        <span class="cnt${tp ? "" : " zero"}" title="true-positive reports, all methods">${tp}</span></a>`; }).join("") + `</div>`).join("");
 }
-function filt(q){ q = q.toLowerCase(); document.querySelectorAll(".side a").forEach(a => a.style.display = a.dataset.s.includes(q) ? "" : "none"); }
+function filt(q){ q = q.toLowerCase();
+  document.querySelectorAll(".side a").forEach(a => a.style.display = a.dataset.s.includes(q) ? "" : "none");
+  document.querySelectorAll(".side .grp").forEach(g => g.style.display = [...g.querySelectorAll("a")].some(a => a.style.display !== "none") ? "" : "none"); }
 
 (async () => {
   const S = await (await fetch("data/summary.json")).json();
