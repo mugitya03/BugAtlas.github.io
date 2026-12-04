@@ -177,3 +177,5 @@ header h1 a{color:inherit;text-decoration:none}
 .hc-bar b{position:absolute;left:8px;top:2px;font-size:13px;color:var(--fg);mix-blend-mode:normal;text-shadow:0 0 3px var(--panel)}
 .h-more{text-align:center !important;margin-top:14px}
 .h-foot{text-align:center;color:var(--mute);font-size:13px;padding:30px 0 40px;border-top:1px solid var(--line);margin-top:30px}
+tr.tot td{font-weight:700;background:var(--bg)}
+td .fn{font:12px ui-monospace,Menlo,monospace;color:var(--mute)}

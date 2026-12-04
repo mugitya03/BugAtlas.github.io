@@ -64,6 +64,23 @@ function table(S, keys, withRounds){
   <tfoot><tr><th colspan="3">Total</th>${foot}</tr></tfoot></table></div>`;
 }
 
+function overlapHtml(S, keys, totalKey){
+  const O = S.overlap, A = Object.fromEntries(O.rows.map(r => [r.method, r])), nba = O.rows[0].bugatlas_tp;
+  const pc = (a, b) => `${a} <span class="dash">(${(100 * a / b).toFixed(1)}%)</span>`;
+  const name = k => k === totalKey ? (k === "baselines" ? "All baselines" : "Both variants") : METHODS[k].name;
+  const rows = [...keys, totalKey].map(k => { const r = A[k], m = METHODS[k];
+    return `<tr${k === totalKey ? ` class="tot"` : ""}><td>${m ? `<span class="dot" style="color:${m.c}">●</span> ` : ""}${esc(name(k))}</td><td class="num">${r.tp}</td>
+      <td class="num">${pc(r.found_by_bugatlas, r.tp)}</td><td class="num">${pc(r.bugatlas_found_by_it, nba)}</td></tr>`; }).join("");
+  const fn = (f, l) => `<code>${esc(f.replace(/^drivers\//, ""))}:${l}</code>`;
+  const pairs = O.pairs.filter(p => keys.includes(p.method)).map(p => `<tr class="click" onclick="location.href='${caseLink(p.case)}'">
+    <td class="num">${p.case}</td><td><span class="dot" style="color:${METHODS[p.method].c}">●</span> ${esc(METHODS[p.method].name)}</td>
+    <td>${fn(p.file, p.line)}</td><td>${p.bugatlas.map(b => fn(b.file, b.line)).join("<br>")}</td></tr>`).join("");
+  return `<h3>Overlap of true positives with BugAtlas</h3>
+  <div class="tblwrap"><table><thead><tr><th>Method</th><th>TP</th><th>Also found by BugAtlas</th><th>BugAtlas TP (of ${nba}) also found</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <h3>Overlapping true positives</h3>
+  <div class="tblwrap"><table><thead><tr><th>#</th><th>Method</th><th>Report</th><th>Same bug in BugAtlas</th></tr></thead><tbody>${pairs}</tbody></table></div>`;
+}
+
 /* ---------- case pages ---------- */
 function diffHtml(t){
   const i = t.indexOf("\ndiff --git");
@@ -175,8 +192,10 @@ async function home(S){
   const S = await (await fetch("data/summary.json")).json();
   CASES = S.cases;
   if (PAGE === "home") return home(S);
-  if (PAGE === "main") $("#main").innerHTML = `<h2>BugAtlas vs. baselines on Linux drivers</h2>` + table(S, ["bugatlas", "knighter", "bugscope", "llm"], true);
-  else if (PAGE === "ablation") $("#main").innerHTML = `<h2>Ablation</h2>` + table(S, ["bugatlas", "noinit", "norefine"], false);
+  if (PAGE === "main") $("#main").innerHTML = `<h2>BugAtlas vs. baselines on Linux drivers</h2>` + table(S, ["bugatlas", "knighter", "bugscope", "llm"], true) +
+    overlapHtml(S, ["knighter", "bugscope", "llm"], "baselines");
+  else if (PAGE === "ablation") $("#main").innerHTML = `<h2>Ablation</h2>` + table(S, ["bugatlas", "noinit", "norefine"], false) +
+    overlapHtml(S, ["noinit", "norefine"], "ablations");
   else {
     side();
     const go = () => { const n = parseInt(location.hash.slice(1)) || 1; state.tab = state.tab || "patch"; caseView(n); window.scrollTo(0, 0); };
