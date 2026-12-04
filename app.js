@@ -13,7 +13,7 @@ const D = `<span class="dash">–</span>`;
 const usd = v => v == null ? D : "$" + Number(v).toFixed(v >= 100 ? 0 : 2);
 const prec = (tp, fp) => tp + fp ? 100 * tp / (tp + fp) : null;
 const pcs = (tp, fp) => { const v = prec(tp, fp); return v == null ? D : `<span class="pc" style="--w:${v.toFixed(0)}%">${v.toFixed(1)}%</span>`; };
-const tpOf = d => d.TP1 + d.TP2;
+const tpOf = d => d.TP;
 const caseLink = n => `cases.html#${n}`;
 
 $("header h1").innerHTML = `<a href="index.html">BugAtlas</a>`;
@@ -24,8 +24,8 @@ function table(S, keys, withRounds){
   const cs = S.cases, CO = S.costs;
   const tot = {};
   for (const k of keys){
-    const t = {reports: 0, TP: 0, FP: 0, withTP: 0};
-    for (const c of cs){ const d = c[k]; t.reports += d.reports; t.TP += tpOf(d); t.FP += d.FP; if (tpOf(d)) t.withTP++; }
+    const t = {TP: 0, FP: 0, withTP: 0};
+    for (const c of cs){ const d = c[k]; t.TP += tpOf(d); t.FP += d.FP; if (tpOf(d)) t.withTP++; }
     tot[k] = t;
   }
   const cards = keys.map(k => { const t = tot[k], v = prec(t.TP, t.FP), m = METHODS[k];
@@ -35,31 +35,31 @@ function table(S, keys, withRounds){
       <div class="row"><span>Cost</span><b>${usd(CO[k].total)}</b></div>
       <div class="row"><span>Cost per TP</span><b>${t.TP ? usd(CO[k].total / t.TP) : D}</b></div></div>`; }).join("");
   const sum = keys.map(k => { const t = tot[k], m = METHODS[k];
-    return `<tr><td><span class="dot" style="color:${m.c}">●</span> ${esc(m.name)}</td><td class="num">${t.reports}</td><td class="num"><span class="tp">${t.TP}</span></td>
+    return `<tr><td><span class="dot" style="color:${m.c}">●</span> ${esc(m.name)}</td><td class="num"><span class="tp">${t.TP}</span></td>
       <td class="num"><span class="fp">${t.FP}</span></td><td class="num">${pcs(t.TP, t.FP)}</td>
       <td class="num">${usd(CO[k].syn)}</td><td class="num">${usd(CO[k].det)}</td><td class="num"><b>${usd(CO[k].total)}</b></td><td class="num">${t.TP ? usd(CO[k].total / t.TP) : D}</td></tr>`; }).join("");
   const cell = (c, k, g = " g") => {
     const d = c[k], x = (c.cost || {})[k];
     const cost = `<td class="num">${x ? usd(x.syn) : D}</td><td class="num">${x ? usd(x.det) : D}</td>`;
-    if (k === "knighter" && !d.checker) return `<td class="${g}" colspan="3"><span class="chip">no valid checker</span></td>${cost}`;
-    if (k === "bugscope" && !d.ok) return `<td class="${g}" colspan="3"><span class="chip">no example</span></td>${cost}`;
-    if (!d.reports) return `<td class="num${g}">0</td><td class="num">${D}</td><td class="num">${D}</td>${cost}`;
-    return `<td class="num${g}">${d.reports}</td><td class="num"><span class="tp">${tpOf(d)}</span> / <span class="fp">${d.FP}</span></td><td class="num">${pcs(tpOf(d), d.FP)}</td>${cost}`;
+    if (k === "knighter" && !d.checker) return `<td class="${g}" colspan="2"><span class="chip">no valid checker</span></td>${cost}`;
+    if (k === "bugscope" && !d.ok) return `<td class="${g}" colspan="2"><span class="chip">no example</span></td>${cost}`;
+    if (!tpOf(d) && !d.FP) return `<td class="num${g}">0 / 0</td><td class="num">${D}</td>${cost}`;
+    return `<td class="num${g}"><span class="tp">${tpOf(d)}</span> / <span class="fp">${d.FP}</span></td><td class="num">${pcs(tpOf(d), d.FP)}</td>${cost}`;
   };
   const rows = cs.map(c => `<tr class="click" onclick="location.href='${caseLink(c.n)}'" title="${esc(c.subject)}">
     <td class="num">${c.n}</td><td>${esc(c.category)}</td><td><code>${esc(c.scan_dir)}/</code></td>
     ${keys.map(k => k === "bugatlas" && withRounds ? `<td class="num g">${c.rounds ?? D}</td>` + cell(c, k, "") : cell(c, k)).join("")}</tr>`).join("");
   const foot = keys.map(k => { const t = tot[k];
     return (k === "bugatlas" && withRounds ? `<th class="g"></th>` : "") +
-      `<th class="num${k === "bugatlas" && withRounds ? "" : " g"}">${t.reports}</th><th class="num"><span class="tp">${t.TP}</span> / <span class="fp">${t.FP}</span></th><th class="num">${pcs(t.TP, t.FP)}</th><th class="num">${usd(CO[k].syn)}</th><th class="num">${usd(CO[k].det)}</th>`; }).join("");
+      `<th class="num${k === "bugatlas" && withRounds ? "" : " g"}"><span class="tp">${t.TP}</span> / <span class="fp">${t.FP}</span></th><th class="num">${pcs(t.TP, t.FP)}</th><th class="num">${usd(CO[k].syn)}</th><th class="num">${usd(CO[k].det)}</th>`; }).join("");
   return `<div class="mcards">${cards}</div>
   <h3>Summary</h3>
-  <div class="tblwrap"><table><thead><tr><th>Method</th><th>Reports</th><th>TP</th><th>FP</th><th>Precision</th><th>Synthesis cost</th><th>Detection cost</th><th>Total cost</th><th>Cost per TP</th></tr></thead><tbody>${sum}</tbody></table></div>
+  <div class="tblwrap"><table><thead><tr><th>Method</th><th>TP</th><th>FP</th><th>Precision</th><th>Synthesis cost</th><th>Detection cost</th><th>Total cost</th><th>Cost per TP</th></tr></thead><tbody>${sum}</tbody></table></div>
   <h3>Per case</h3>
   <div class="tblwrap"><table><thead>
   <tr class="grp"><th rowspan="2">#</th><th rowspan="2">Category</th><th rowspan="2">Scan scope</th>
-    ${keys.map(k => `<th class="m g" style="--c:${METHODS[k].c}" colspan="${k === "bugatlas" && withRounds ? 6 : 5}">${esc(METHODS[k].name)}</th>`).join("")}</tr>
-  <tr>${keys.map(k => (k === "bugatlas" && withRounds ? `<th class="g">Refine rounds</th><th>Reports</th>` : `<th class="g">Reports</th>`) + `<th>TP / FP</th><th>Precision</th><th>Synthesis cost</th><th>Detection cost</th>`).join("")}</tr></thead>
+    ${keys.map(k => `<th class="m g" style="--c:${METHODS[k].c}" colspan="${k === "bugatlas" && withRounds ? 5 : 4}">${esc(METHODS[k].name)}</th>`).join("")}</tr>
+  <tr>${keys.map(k => (k === "bugatlas" && withRounds ? `<th class="g">Refine rounds</th><th>TP / FP</th>` : `<th class="g">TP / FP</th>`) + `<th>Precision</th><th>Synthesis cost</th><th>Detection cost</th>`).join("")}</tr></thead>
   <tbody>${rows}</tbody>
   <tfoot><tr><th colspan="3">Total</th>${foot}</tr></tfoot></table></div>`;
 }
@@ -151,7 +151,7 @@ function side(){
       const [pre, ttl] = splitSubj(c.subject), tp = REP.reduce((a, k) => a + tpOf(c[k]), 0);
       return `<a href="#${c.n}" data-n="${c.n}" data-s="${esc((c.n + " " + c.subject + " " + c.category).toLowerCase())}">
         <span class="no">${c.n}</span><span class="tx"><span class="t">${esc(ttl)}</span><span class="p">${esc(pre)}</span></span>
-        <span class="cnt${tp ? "" : " zero"}" title="true-positive reports, all methods">${tp}</span></a>`; }).join("") + `</div>`).join("");
+        <span class="cnt${tp ? "" : " zero"}" title="true positives, all methods">${tp}</span></a>`; }).join("") + `</div>`).join("");
 }
 function filt(q){ q = q.toLowerCase();
   document.querySelectorAll(".side a").forEach(a => a.style.display = a.dataset.s.includes(q) ? "" : "none");

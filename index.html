@@ -53,7 +53,7 @@
   <section>
     <h2>Results on the Linux kernel</h2>
     <p>We take 50 bug-fix commits from Linux drivers as seed patches. For each, every method infers a detector from
-    the patch and scans the driver directory that contains it. Each report is checked against the kernel source and labeled a true or false positive.</p>
+    the patch and scans the driver directory that contains it. Each report is checked against the kernel source and labeled a true or false positive; reports of one method in the same function are counted once.</p>
     <div class="h-chart" id="chart"></div>
     <p class="h-more"><a href="comparison.html">Full comparison →</a> &nbsp; <a href="ablation.html">Ablation →</a> &nbsp;
     <a href="cases.html">Browse all true-positive reports →</a></p>
